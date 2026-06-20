@@ -1,0 +1,685 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>MGSA Third-Party Risk Dashboard</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --navy:#1B3A5C;--blue:#2E75B6;--purple:#5C3A7A;--teal:#0D6E6E;
+  --text:#1A1A1A;--text2:#595959;--border:#CCCCCC;
+  --bg:#F8F9FA;--bg2:#F2F2F2;
+  --rf:#F4CCCC;--rt:#A61C00;
+  --of:#FCE4D6;--ot:#C55A11;
+  --af:#FFF3CD;--at:#9C6500;
+  --gf:#D9EAD3;--gt:#1E6B3C;
+  --bf:#D6E4F0;--bt:#1B3A5C;
+  --pf:#EDE4F5;--pt:#5C3A7A;
+}
+body{font-family:Arial,Helvetica,sans-serif;font-size:14px;color:var(--text);background:#fff}
+.pg-hdr{background:var(--navy);display:flex;flex-direction:column}
+.hdr-top{display:flex;justify-content:space-between;align-items:center;padding:14px 24px 0}
+.hdr-org{font-size:11px;font-weight:700;color:rgba(255,255,255,.65);letter-spacing:.1em;text-transform:uppercase}
+.hdr-ref{font-size:11px;color:rgba(255,255,255,.4);letter-spacing:.04em}
+.hdr-main{padding:12px 24px 0}
+.hdr-title{font-size:26px;font-weight:700;color:#fff;letter-spacing:-.3px}
+.hdr-sub{font-size:13px;color:rgba(255,255,255,.65);margin-top:4px}
+.tab-bar{display:flex;padding:0 24px;gap:0;overflow-x:auto;margin-top:12px}
+.tab{padding:12px 20px;font-size:13px;font-weight:700;cursor:pointer;border:none;background:none;color:rgba(255,255,255,.5);border-bottom:3px solid transparent;white-space:nowrap;font-family:Arial,Helvetica,sans-serif;transition:color .15s,border-color .15s}
+.tab:hover{color:rgba(255,255,255,.85)}
+.tab.on{color:#fff;border-bottom-color:rgba(255,255,255,.9)}
+.panel{display:none;padding:24px}
+.panel.on{display:block}
+.mrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:12px;margin-bottom:20px}
+.mc{background:var(--bg);border:.5px solid var(--border);border-radius:6px;padding:14px 16px}
+.ml{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--text2);margin-bottom:4px}
+.mv{font-size:24px;font-weight:700}
+.ms{font-size:11px;color:var(--text2);margin-top:3px}
+.st{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--navy);margin-bottom:10px}
+.badge{display:inline-block;font-size:11px;font-weight:700;padding:3px 9px;border-radius:3px;white-space:nowrap}
+.bc{background:var(--rf);color:var(--rt)}.bh{background:var(--of);color:var(--ot)}
+.bm{background:var(--af);color:var(--at)}.bg{background:var(--gf);color:var(--gt)}
+.bp{background:var(--bf);color:var(--bt)}.bpu{background:var(--pf);color:var(--pt)}
+.tw{overflow-x:auto;border:.5px solid var(--border);border-radius:6px}
+.tw.sh{max-height:480px;overflow-y:auto}
+.dt{width:100%;border-collapse:collapse;font-size:12px}
+.dt th{background:var(--navy);color:#fff;padding:9px 10px;font-weight:700;font-size:11px;text-align:left;position:sticky;top:0;z-index:2;white-space:nowrap;letter-spacing:.05em;text-transform:uppercase}
+.dt td{padding:8px 10px;border-bottom:.5px solid var(--border);vertical-align:top}
+.dt tr:last-child td{border-bottom:none}
+.dt tr:hover td{background:var(--bg2)}
+.cg{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}
+.cb{background:var(--bg);border:.5px solid var(--border);border-radius:6px;padding:14px;margin-bottom:16px}
+.cw{position:relative;width:100%}
+.fbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;align-items:center}
+.fbar select,.fbar input{font-size:13px;padding:7px 10px;border-radius:4px;border:.5px solid var(--border);background:#fff;color:var(--text);font-family:Arial,Helvetica,sans-serif}
+.fbar input{min-width:180px}
+.ttp{position:fixed;background:var(--navy);color:#fff;font-size:12px;padding:8px 12px;border-radius:4px;pointer-events:none;opacity:0;z-index:9999;max-width:280px;line-height:1.6;font-family:Arial,Helvetica,sans-serif;transition:opacity .1s}
+.pb{height:10px;background:var(--bg2);border-radius:5px;overflow:hidden;margin-top:4px}
+.pb-fill{height:100%;border-radius:5px}
+.vendor-card{background:#fff;border:.5px solid var(--border);border-left:4px solid;border-radius:6px;padding:14px 16px;margin-bottom:10px}
+.vc-hdr{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px}
+.vc-name{font-size:13px;font-weight:700}
+.score-ring{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:50%;border:3px solid;font-size:14px;font-weight:700;flex-shrink:0}
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.tl-item{display:flex;gap:10px;margin-bottom:12px;padding-bottom:12px;border-bottom:.5px solid var(--border)}
+.tl-item:last-child{border-bottom:none;margin-bottom:0}
+.tl-col{display:flex;flex-direction:column;align-items:center}
+.tl-dot{width:12px;height:12px;border-radius:50%;border:2px solid;flex-shrink:0}
+.tl-vl{width:2px;flex:1;background:var(--border);margin:2px 5px 0 5px}
+.tl-body{flex:1}
+.tl-date{font-size:10px;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:.06em;margin-bottom:2px}
+.tl-title{font-size:13px;font-weight:700;margin-bottom:2px}
+.tl-desc{font-size:12px;color:var(--text2)}
+/* HEAT CELLS */
+.hc-5{background:#fcebeb;color:#791F1F;font-weight:700;text-align:center;padding:7px 4px;border:.5px solid var(--border)}
+.hc-4{background:#FCE4D6;color:#712B13;font-weight:700;text-align:center;padding:7px 4px;border:.5px solid var(--border)}
+.hc-3{background:#FFF3CD;color:#9C6500;font-weight:700;text-align:center;padding:7px 4px;border:.5px solid var(--border)}
+.hc-2{background:#D9EAD3;color:#1E6B3C;font-weight:700;text-align:center;padding:7px 4px;border:.5px solid var(--border)}
+.hc-1{background:#F2F2F2;color:#595959;font-weight:700;text-align:center;padding:7px 4px;border:.5px solid var(--border)}
+</style>
+</head>
+<body>
+<div class="ttp" id="tip"></div>
+
+<div class="pg-hdr">
+  <div class="hdr-top">
+    <div class="hdr-org">MedRetail Group South Africa</div>
+    <div class="hdr-ref">GRC-TPR-2025-024 &nbsp;|&nbsp; Q2 FY2025 &nbsp;|&nbsp; GRC Office &amp; CPO</div>
+  </div>
+  <div class="hdr-main">
+    <div class="hdr-title">Third-Party Risk Dashboard</div>
+    <div class="hdr-sub">Board Technology &amp; Risk Committee &nbsp;&bull;&nbsp; 34 active vendors &nbsp;&bull;&nbsp; 4 critical risk &nbsp;&bull;&nbsp; 2 active disputes &nbsp;&bull;&nbsp; R1.24B vendor spend &nbsp;&bull;&nbsp; Q2 FY2025</div>
+  </div>
+  <div class="tab-bar">
+    <button class="tab on" onclick="sw('overview')">Overview</button>
+    <button class="tab" onclick="sw('register')">Vendor register</button>
+    <button class="tab" onclick="sw('critical')">Critical vendors</button>
+    <button class="tab" onclick="sw('disputes')">Active disputes</button>
+    <button class="tab" onclick="sw('heatmap')">Risk heatmap</button>
+    <button class="tab" onclick="sw('contracts')">Contract management</button>
+    <button class="tab" onclick="sw('remediation')">Remediation actions</button>
+  </div>
+</div>
+
+<!-- OVERVIEW -->
+<div class="panel on" id="p-overview">
+  <div class="mrow">
+    <div class="mc"><div class="ml">Total active vendors</div><div class="mv">34</div><div class="ms">Technology &amp; services</div></div>
+    <div class="mc"><div class="ml">Critical risk vendors</div><div class="mv" style="color:var(--rt)">4</div><div class="ms">Immediate action</div></div>
+    <div class="mc"><div class="ml">High risk vendors</div><div class="mv" style="color:var(--ot)">8</div><div class="ms">Enhanced monitoring</div></div>
+    <div class="mc"><div class="ml">Active disputes</div><div class="mv" style="color:var(--rt)">2</div><div class="ms">NCR Voyix · Accenture SA</div></div>
+    <div class="mc"><div class="ml">Total vendor spend</div><div class="mv">R1.24B</div><div class="ms">FY2025 approved</div></div>
+    <div class="mc"><div class="ml">Contracts expiring Q3</div><div class="mv" style="color:var(--at)">5</div><div class="ms">Renewal action required</div></div>
+    <div class="mc"><div class="ml">DPA reviews complete</div><div class="mv" style="color:var(--at)">74%</div><div class="ms">25 of 34 vendors</div></div>
+    <div class="mc"><div class="ml">POPIA data processors</div><div class="mv" style="color:var(--rt)">12</div><div class="ms">Personal data access</div></div>
+  </div>
+
+  <div class="cg">
+    <div class="cb">
+      <div class="st">Vendor risk distribution</div>
+      <div class="cw" style="height:220px"><canvas id="riskDistChart" aria-label="Donut chart of vendor risk levels"></canvas></div>
+    </div>
+    <div class="cb">
+      <div class="st">Vendor spend by category</div>
+      <div class="cw" style="height:220px"><canvas id="spendChart" aria-label="Horizontal bar chart of vendor spend by category"></canvas></div>
+    </div>
+  </div>
+  <div class="cg">
+    <div class="cb">
+      <div class="st">Vendor risk by domain</div>
+      <div class="cw" style="height:200px"><canvas id="domRiskChart" aria-label="Stacked bar chart of vendor risk levels by domain"></canvas></div>
+    </div>
+    <div class="cb">
+      <div class="st">DPA and POPIA compliance coverage</div>
+      <div class="cw" style="height:200px"><canvas id="dpaChart" aria-label="Bar chart of DPA completion status by vendor category"></canvas></div>
+    </div>
+  </div>
+</div>
+
+<!-- VENDOR REGISTER -->
+<div class="panel" id="p-register">
+  <div class="fbar">
+    <input type="text" id="vsrch" placeholder="Search vendor..." oninput="filterVendors()">
+    <select id="vfCat" onchange="filterVendors()">
+      <option value="">All categories</option>
+      <option>ERP &amp; Finance</option><option>AI &amp; Analytics</option>
+      <option>Retail &amp; POS</option><option>Cloud &amp; Infrastructure</option>
+      <option>HR &amp; Ops</option><option>Security</option><option>eCommerce</option>
+    </select>
+    <select id="vfRisk" onchange="filterVendors()">
+      <option value="">All risk levels</option>
+      <option>Critical</option><option>High</option><option>Moderate</option><option>Low</option>
+    </select>
+    <select id="vfDpa" onchange="filterVendors()">
+      <option value="">DPA status — all</option>
+      <option>Complete</option><option>In progress</option><option>Outstanding</option>
+    </select>
+  </div>
+  <div class="tw sh">
+    <table class="dt">
+      <thead>
+        <tr>
+          <th style="min-width:160px">Vendor</th>
+          <th style="width:120px">Category</th>
+          <th style="width:80px">Risk level</th>
+          <th style="width:80px">Spend (Rm)</th>
+          <th style="width:90px">Contract exp.</th>
+          <th style="width:80px">DPA status</th>
+          <th style="width:80px">Data access</th>
+          <th style="width:80px">Owner</th>
+          <th>Key risk / notes</th>
+        </tr>
+      </thead>
+      <tbody id="vendorBody"></tbody>
+    </table>
+  </div>
+  <div style="font-size:12px;color:var(--text2);margin-top:8px" id="vendorCount"></div>
+</div>
+
+<!-- CRITICAL VENDORS -->
+<div class="panel" id="p-critical">
+  <p style="font-size:13px;color:var(--text2);margin-bottom:16px">These four vendors are rated Critical due to a combination of operational dependency, active disputes, contractual failure, or patient safety implications. Each requires a Board-level management response.</p>
+  <div id="critCards"></div>
+</div>
+
+<!-- ACTIVE DISPUTES -->
+<div class="panel" id="p-disputes">
+  <div class="mrow">
+    <div class="mc"><div class="ml">Active disputes</div><div class="mv" style="color:var(--rt)">2</div><div class="ms">Formal legal process</div></div>
+    <div class="mc"><div class="ml">Total claim value</div><div class="mv" style="color:var(--rt)">R5.8M+</div><div class="ms">NCR + Accenture</div></div>
+    <div class="mc"><div class="ml">Potential penalty recovery</div><div class="mv" style="color:var(--gt)">R3.8M</div><div class="ms">NCR Voyix delay penalties</div></div>
+    <div class="mc"><div class="ml">Fixed-price conversion</div><div class="mv" style="color:var(--at)">31 Jul</div><div class="ms">Accenture SA — CPO leads</div></div>
+  </div>
+
+  <div class="vendor-card" style="border-left-color:var(--rt)">
+    <div class="vc-hdr">
+      <div>
+        <div class="vc-name" style="color:var(--rt)">Dispute 1 — NCR Voyix &nbsp;|&nbsp; POS Hardware Supply Failure</div>
+        <div style="font-size:12px;color:var(--text2);margin-top:3px">Formal dispute invoked 28 May 2025 &nbsp;|&nbsp; Delay penalty provisions &nbsp;|&nbsp; Partial termination notice served &nbsp;|&nbsp; R3.8M claim</div>
+      </div>
+      <span class="badge bc">Active — Legal</span>
+    </div>
+    <div style="font-size:12px;color:var(--text2);margin-bottom:12px">NCR Voyix disclosed a 14-week delivery delay on POS hardware after purchase orders were placed, preventing MGSA from executing the POS network refresh programme. The delay has left 110 stores on end-of-support firmware — an active cyber security risk rated Critical by the CISO. MGSA has formally invoked the delay penalty provisions in the supply contract and served a partial termination notice. NCR Voyix has not yet responded formally.</div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin-bottom:12px">
+      <div style="background:var(--rf);border-radius:4px;padding:10px">
+        <div style="font-size:10px;font-weight:700;color:var(--rt);text-transform:uppercase;letter-spacing:.06em">Claim basis</div>
+        <div style="font-size:12px;color:var(--rt);margin-top:4px">Delay penalty clause in supply contract. 14-week delay post purchase order. R3.8M estimated penalty recovery.</div>
+      </div>
+      <div style="background:var(--rf);border-radius:4px;padding:10px">
+        <div style="font-size:10px;font-weight:700;color:var(--rt);text-transform:uppercase;letter-spacing:.06em">Operational impact</div>
+        <div style="font-size:12px;color:var(--rt);margin-top:4px">110 stores on EOS firmware. Programme at 29% vs 60% year-end target. POS KPI Critical.</div>
+      </div>
+      <div style="background:var(--af);border-radius:4px;padding:10px">
+        <div style="font-size:10px;font-weight:700;color:var(--at);text-transform:uppercase;letter-spacing:.06em">Resolution pathway</div>
+        <div style="font-size:12px;color:var(--at);margin-top:4px">NCR Voyix response by 30 June. Legal strategy: revised delivery commitment, settlement, or arbitration. CPO confirms with CTO by 10 July.</div>
+      </div>
+      <div style="background:var(--af);border-radius:4px;padding:10px">
+        <div style="font-size:10px;font-weight:700;color:var(--at);text-transform:uppercase;letter-spacing:.06em">Mitigation</div>
+        <div style="font-size:12px;color:var(--at);margin-top:4px">Ingenico RFP as alternative supplier. Supply commitment signed 30 June. Dual-vendor strategy adopted from Q3 2025.</div>
+      </div>
+    </div>
+    <div style="font-size:12px;font-weight:700;color:var(--navy)">Next action: Legal to confirm resolution strategy with CPO and CTO by 10 July 2025. If NCR Voyix fails to respond, arbitration initiated immediately.</div>
+  </div>
+
+  <div class="vendor-card" style="border-left-color:var(--ot)">
+    <div class="vc-hdr">
+      <div>
+        <div class="vc-name" style="color:var(--ot)">Dispute 2 — Accenture SA &nbsp;|&nbsp; ERP SAP S/4HANA SI Programme</div>
+        <div style="font-size:12px;color:var(--text2);margin-top:3px">Change request dispute — fixed-price conversion required by 31 July 2025 &nbsp;|&nbsp; R14M per month exposure &nbsp;|&nbsp; CPO leads negotiation</div>
+      </div>
+      <span class="badge bh">Active — Commercial</span>
+    </div>
+    <div style="font-size:12px;color:var(--text2);margin-bottom:12px">Accenture SA is the system integrator for the SAP S/4HANA ERP migration. The programme has experienced a R28M scope uplift request of which R24M was approved by the Board and R4M is disputed. The fundamental governance issue is the absence of a fixed-price cap on Phase 3 delivery — without it, Accenture SA can submit further change requests before go-live, and MGSA has no contractual ceiling on additional spend. The CPO must negotiate a fixed-price conversion by 31 July 2025 as a condition of Tranche 1 release.</div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin-bottom:12px">
+      <div style="background:var(--of);border-radius:4px;padding:10px">
+        <div style="font-size:10px;font-weight:700;color:var(--ot);text-transform:uppercase;letter-spacing:.06em">Disputed amount</div>
+        <div style="font-size:12px;color:var(--ot);margin-top:4px">R4M of R28M uplift disputed. R24M approved by Board. R4M under review pending scope justification from SI partner.</div>
+      </div>
+      <div style="background:var(--of);border-radius:4px;padding:10px">
+        <div style="font-size:10px;font-weight:700;color:var(--ot);text-transform:uppercase;letter-spacing:.06em">Exposure without fixed price</div>
+        <div style="font-size:12px;color:var(--ot);margin-top:4px">Without a cap, further Phase 3 change requests possible before go-live. Programme consuming R14M per month. CFO tracking weekly.</div>
+      </div>
+      <div style="background:var(--af);border-radius:4px;padding:10px">
+        <div style="font-size:10px;font-weight:700;color:var(--at);text-transform:uppercase;letter-spacing:.06em">Negotiation strategy</div>
+        <div style="font-size:12px;color:var(--at);margin-top:4px">CPO leads fixed-price negotiation. Leverage: credible alternative SI for Phase 3. CTO available for principal engagement if stalled at programme level.</div>
+      </div>
+      <div style="background:var(--af);border-radius:4px;padding:10px">
+        <div style="font-size:10px;font-weight:700;color:var(--at);text-transform:uppercase;letter-spacing:.06em">Condition for Tranche 1</div>
+        <div style="font-size:12px;color:var(--at);margin-top:4px">Fixed-price cap on defined Phase 3 scope must be signed before Tranche 1 of the R24M uplift is released to Accenture SA.</div>
+      </div>
+    </div>
+    <div style="font-size:12px;font-weight:700;color:var(--navy)">Next action: Fixed-price conversion agreed by 31 July 2025. If not agreed, CTO engages Accenture SA at principal level. Alternative SI RFP prepared as contingency.</div>
+  </div>
+
+  <div class="cb" style="margin-top:8px">
+    <div class="st">Vendor dispute status — HR screening model (third CPA claim in preparation)</div>
+    <div style="font-size:12px;color:var(--text2);line-height:1.6">
+      The HR candidate screening model vendor has a preliminary claim being prepared by Legal under the Consumer Protection Act (fitness for purpose). The vendor's bias testing methodology was conducted on a US/European dataset that was not disclosed as a limitation at procurement. MGSA suffered a confirmed gender bias incident resulting in 214 incorrect candidate rejections across 847 assessments. Legal must formally document the CPA claim by 6 June 2025 before the dispute limitation period expires. This claim is not yet in formal dispute — it is in preparation. Claim value: up to R2M plus costs.
+    </div>
+  </div>
+</div>
+
+<!-- RISK HEATMAP -->
+<div class="panel" id="p-heatmap">
+  <div style="display:flex;gap:14px;margin-bottom:14px;flex-wrap:wrap;font-size:12px">
+    <div style="display:flex;align-items:center;gap:6px"><div style="width:14px;height:14px;background:#fcebeb;border:1px solid #ccc;border-radius:2px"></div>Critical — immediate action</div>
+    <div style="display:flex;align-items:center;gap:6px"><div style="width:14px;height:14px;background:#FCE4D6;border:1px solid #ccc;border-radius:2px"></div>High — enhanced monitoring</div>
+    <div style="display:flex;align-items:center;gap:6px"><div style="width:14px;height:14px;background:#FFF3CD;border:1px solid #ccc;border-radius:2px"></div>Moderate — standard controls</div>
+    <div style="display:flex;align-items:center;gap:6px"><div style="width:14px;height:14px;background:#D9EAD3;border:1px solid #ccc;border-radius:2px"></div>Low — routine management</div>
+    <div style="margin-left:auto;font-size:12px;color:var(--text2)">Hover cells for detail</div>
+  </div>
+  <div style="overflow-x:auto;border:.5px solid var(--border);border-radius:6px" id="hmContainer"></div>
+  <p style="font-size:12px;color:var(--text2);margin-top:10px">Rows are risk dimensions. Columns are vendor categories. Cell shows highest-rated vendor in that category for each risk dimension.</p>
+</div>
+
+<!-- CONTRACT MANAGEMENT -->
+<div class="panel" id="p-contracts">
+  <div class="mrow">
+    <div class="mc"><div class="ml">Contracts tracked</div><div class="mv">34</div><div class="ms">Technology vendors</div></div>
+    <div class="mc"><div class="ml">Expiring within 90 days</div><div class="mv" style="color:var(--rt)">5</div><div class="ms">Action required now</div></div>
+    <div class="mc"><div class="ml">Expiring within 6 months</div><div class="mv" style="color:var(--at)">9</div><div class="ms">Renewal planning</div></div>
+    <div class="mc"><div class="ml">No penalty clause</div><div class="mv" style="color:var(--rt)">3</div><div class="ms">Azure MSA · legacy SI · WMS</div></div>
+    <div class="mc"><div class="ml">Auto-renewing</div><div class="mv" style="color:var(--at)">7</div><div class="ms">Review before renewal date</div></div>
+    <div class="mc"><div class="ml">Exit clause coverage</div><div class="mv" style="color:var(--at)">68%</div><div class="ms">23 of 34 contracts</div></div>
+  </div>
+
+  <div class="tw sh" style="margin-bottom:16px">
+    <table class="dt">
+      <thead>
+        <tr>
+          <th style="min-width:160px">Vendor</th>
+          <th style="width:120px">Category</th>
+          <th style="width:100px">Expiry date</th>
+          <th style="width:90px">Contract value</th>
+          <th style="width:80px">Auto-renew</th>
+          <th style="width:90px">Exit clause</th>
+          <th style="width:90px">SLA penalty</th>
+          <th style="width:80px">Owner</th>
+          <th>Renewal / action notes</th>
+        </tr>
+      </thead>
+      <tbody id="contractBody"></tbody>
+    </table>
+  </div>
+
+  <div class="cb">
+    <div class="st">Contract expiry timeline — next 12 months</div>
+    <div class="cw" style="height:220px"><canvas id="expiryChart" aria-label="Bar chart of contract expirations by month"></canvas></div>
+  </div>
+</div>
+
+<!-- REMEDIATION ACTIONS -->
+<div class="panel" id="p-remediation">
+  <div class="mrow">
+    <div class="mc"><div class="ml">Open remediation actions</div><div class="mv">18</div><div class="ms">Across all vendors</div></div>
+    <div class="mc"><div class="ml">Critical — due &lt;30 days</div><div class="mv" style="color:var(--rt)">6</div><div class="ms">Immediate action</div></div>
+    <div class="mc"><div class="ml">Board-gated actions</div><div class="mv" style="color:var(--at)">3</div><div class="ms">14 July decisions</div></div>
+    <div class="mc"><div class="ml">DPA gap closures</div><div class="mv" style="color:var(--at)">9</div><div class="ms">Outstanding POPIA reviews</div></div>
+  </div>
+
+  <div class="tw sh" style="margin-bottom:20px">
+    <table class="dt">
+      <thead>
+        <tr>
+          <th style="width:70px">Ref</th>
+          <th style="min-width:160px">Vendor</th>
+          <th style="min-width:200px">Action required</th>
+          <th style="width:80px">Priority</th>
+          <th style="width:90px">Due date</th>
+          <th style="width:80px">Owner</th>
+          <th style="width:80px">Status</th>
+          <th>Notes</th>
+        </tr>
+      </thead>
+      <tbody id="remBody"></tbody>
+    </table>
+  </div>
+
+  <div class="st">Vendor AI procurement standard — to be published Q3 2025</div>
+  <div style="background:var(--bg);border:.5px solid var(--border);border-left:4px solid var(--navy);border-radius:6px;padding:16px;margin-bottom:16px">
+    <div style="font-size:13px;font-weight:700;color:var(--navy);margin-bottom:8px">Required standard elements — new AI vendor procurement</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+      <div style="font-size:12px;display:flex;gap:8px;align-items:flex-start"><div style="min-width:20px;height:20px;border-radius:50%;background:var(--navy);color:#fff;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0">1</div><span>Mandatory bias testing methodology disclosure including dataset demographics and geographic scope</span></div>
+      <div style="font-size:12px;display:flex;gap:8px;align-items:flex-start"><div style="min-width:20px;height:20px;border-radius:50%;background:var(--navy);color:#fff;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0">2</div><span>South African Employment Equity Act protected categories must be tested before procurement approval</span></div>
+      <div style="font-size:12px;display:flex;gap:8px;align-items:flex-start"><div style="min-width:20px;height:20px;border-radius:50%;background:var(--navy);color:#fff;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0">3</div><span>POPIA data processing agreement with explicit data retention, cross-border transfer, and deletion provisions</span></div>
+      <div style="font-size:12px;display:flex;gap:8px;align-items:flex-start"><div style="min-width:20px;height:20px;border-radius:50%;background:var(--navy);color:#fff;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0">4</div><span>CDO notification and governance pathway initiation before any AI model enters MGSA production environment</span></div>
+      <div style="font-size:12px;display:flex;gap:8px;align-items:flex-start"><div style="min-width:20px;height:20px;border-radius:50%;background:var(--navy);color:#fff;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0">5</div><span>Contractual fitness-for-purpose warranty covering SA market context — prevents repeat of HR screening vendor claim</span></div>
+      <div style="font-size:12px;display:flex;gap:8px;align-items:flex-start"><div style="min-width:20px;height:20px;border-radius:50%;background:var(--navy);color:#fff;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0">6</div><span>Ethics Panel review required before any Tier 1 or Tier 2 AI vendor engagement is approved</span></div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ─── NAV ─────────────────────────────────────────────────────────────── */
+function sw(id) {
+  document.querySelectorAll('.tab').forEach(function(t) { t.classList.remove('on'); });
+  document.querySelectorAll('.panel').forEach(function(p) { p.classList.remove('on'); });
+  document.getElementById('p-' + id).classList.add('on');
+  var ids = ['overview','register','critical','disputes','heatmap','contracts','remediation'];
+  document.querySelectorAll('.tab')[ids.indexOf(id)].classList.add('on');
+  // Resize all charts so they fill their newly-visible containers
+  Chart.instances && Object.values(Chart.instances).forEach(function(c){ c.resize(); });
+}
+var TIP = document.getElementById('tip');
+function showTip(e, msg) { TIP.innerHTML = msg; TIP.style.opacity = 1; TIP.style.left = (e.clientX + 14) + 'px'; TIP.style.top = (e.clientY - 8) + 'px'; }
+function hideTip() { TIP.style.opacity = 0; }
+
+/* ─── DATA ────────────────────────────────────────────────────────────── */
+var VENDORS = [
+  { name:'Accenture SA',           cat:'ERP & Finance',        risk:'Critical', spend:42,  exp:'Dec 2025', dpa:'In progress', data:'Financial/ERP',   owner:'CTO',   note:'ERP SI partner. R28M uplift dispute. Fixed-price conversion required 31 July. R14M/month burn.' },
+  { name:'NCR Voyix',              cat:'Retail & POS',         risk:'Critical', spend:38,  exp:'Mar 2026', dpa:'Complete',    data:'Transaction',     owner:'CPO',   note:'POS hardware supplier. 14-week delivery delay. Formal dispute invoked. Ingenico engaged as alternative.' },
+  { name:'HR Screening Vendor',    cat:'AI & Analytics',       risk:'Critical', spend:2.4, exp:'Jun 2025', dpa:'Outstanding', data:'Employee/HR',     owner:'CHRO',  note:'Gender bias confirmed. 214 incorrect rejections. CPA claim being prepared. Model suspended.' },
+  { name:'Microsoft Azure',        cat:'Cloud & Infrastructure',risk:'Critical', spend:95,  exp:'Dec 2026', dpa:'In progress', data:'All cloud data',  owner:'VP Infra','note':'Single hyperscaler. No MSA penalty clause (audit A-09). Multi-cloud R12M approved July. Cross-border data unassessed.' },
+  { name:'SAP (S/4HANA licences)', cat:'ERP & Finance',        risk:'High',     spend:28,  exp:'Dec 2028', dpa:'Complete',    data:'Financial/HR',    owner:'CTO',   note:'Core ERP licences. Migration risk if programme delays. Annual licence review aligned to go-live.' },
+  { name:'Salesforce',             cat:'eCommerce',            risk:'Low',      spend:18,  exp:'Sep 2025', dpa:'Complete',    data:'Customer loyalty', owner:'CDO',   note:'eCommerce and loyalty CRM platform. Performing above case. Renewal September 2025 — auto-renew watch.' },
+  { name:'Darktrace',              cat:'Security',             risk:'Low',      spend:4.2, exp:'Aug 2025', dpa:'Complete',    data:'Network logs',    owner:'CISO',  note:'Threat detection. Renewing August 2025. Expanding scope to POS network segments. Extension approved.' },
+  { name:'ServiceNow',             cat:'HR & Ops',             risk:'Low',      spend:3.8, exp:'Mar 2026', dpa:'Complete',    data:'Staff data',      owner:'VP Ops', note:'ITSM platform. SLA 99.2%. Performing well. Annual review on schedule.' },
+  { name:'Ingenico (new)',         cat:'Retail & POS',         risk:'Moderate', spend:8.2, exp:'New contract', dpa:'In progress', data:'Transaction', owner:'CPO',   note:'Alternative POS hardware supplier. RFP closing 30 June. Supply commitment required. Dual-vendor strategy.' },
+  { name:'Verifone (contingency)', cat:'Retail & POS',         risk:'Moderate', spend:0,   exp:'N/A',      dpa:'Outstanding', data:'Transaction',     owner:'CPO',   note:'Contingency if Ingenico fails to commit. RFP in parallel. No current contract.' },
+  { name:'Darktrace AI',           cat:'AI & Analytics',       risk:'Low',      spend:1.8, exp:'Aug 2025', dpa:'Complete',    data:'Network logs',    owner:'CISO',  note:'AI threat detection component. Renewal aligned with Darktrace platform.' },
+  { name:'SAP SuccessFactors',     cat:'HR & Ops',             risk:'Moderate', spend:6.2, exp:'Jun 2026', dpa:'Complete',    data:'HR/payroll',      owner:'CHRO',  note:'HR platform. Payroll integration at risk due to ERP instability. POPIA rights process outstanding.' },
+  { name:'MEDITECH',               cat:'ERP & Finance',        risk:'Moderate', spend:14,  exp:'Dec 2026', dpa:'In progress', data:'Patient health',  owner:'CMIO',  note:'Clinical management system. 120 facilities. Phase 1 HL7 FHIR integration. POPIA special category data.' },
+  { name:'AWS (secondary)',        cat:'Cloud & Infrastructure',risk:'Low',      spend:0,   exp:'New contract', dpa:'Outstanding', data:'Cloud data',   owner:'VP Infra', note:'Secondary cloud provider. Multi-cloud R12M approved July Board. Architecture scoping Q3 2025.' },
+  { name:'Palo Alto Networks',     cat:'Security',             risk:'Low',      spend:3.4, exp:'Jan 2026', dpa:'Complete',    data:'Network logs',    owner:'CISO',  note:'Firewall and network security. Annual review Jan 2026. Performing within SLA.' },
+  { name:'CrowdStrike',            cat:'Security',             risk:'High',     spend:6.8, exp:'Oct 2025', dpa:'Complete',    data:'Endpoint data',   owner:'CISO',  note:'EDR platform currently at 41% deployment. Critical gap. R18M investment unlocks full deployment sprint.' },
+  { name:'Workday',                cat:'HR & Ops',             risk:'Low',      spend:2.8, exp:'Mar 2027', dpa:'Complete',    data:'HR/Finance',      owner:'CHRO',  note:'HR and finance planning. Not yet in full production at MGSA. Pilot phase.' },
+  { name:'Sprinklr',               cat:'eCommerce',            risk:'Low',      spend:1.4, exp:'Aug 2026', dpa:'In progress', data:'Customer data',   owner:'CMO',   note:'Social and digital engagement. Limited personal data. DPA review in progress.' },
+  { name:'IBM Sterling',           cat:'ERP & Finance',        risk:'Moderate', spend:4.6, exp:'Mar 2026', dpa:'Complete',    data:'Supply chain',    owner:'VP Ops', note:'Supply chain EDI platform. Stable. Integration with ERP under review for migration.' },
+  { name:'Fraud detection vendor', cat:'AI & Analytics',       risk:'Moderate', spend:1.6, exp:'Jan 2026', dpa:'Complete',    data:'Transaction',     owner:'CDO',   note:'Tier 1 governed model. SA bias retest required Aug 2025 cohort. Performing within parameters.' },
+  { name:'Churn prediction vendor',cat:'AI & Analytics',       risk:'Moderate', spend:1.2, exp:'Jan 2026', dpa:'Complete',    data:'Customer',        owner:'CDO',   note:'Tier 2 governed. SA-calibrated retest required. Vendor dataset covers SA demographics — to be confirmed.' },
+  { name:'PriceSparrow (pricing AI)',cat:'AI & Analytics',     risk:'High',     spend:2.2, exp:'Oct 2025', dpa:'Outstanding', data:'Customer/price',  owner:'CDO',   note:'Pricing elasticity model vendor. PRIORITY bias test Aug 2025. CPA/Equality Act exposure. No DPA.' },
+  { name:'Support AI vendor',      cat:'HR & Ops',             risk:'Low',      spend:0.8, exp:'Mar 2026', dpa:'Complete',    data:'Staff query data', owner:'VP Ops', note:'Tier 3 governed ticket classifier. Annual review on schedule. Performing above FCR target.' },
+  { name:'Akamai CDN',             cat:'Cloud & Infrastructure',risk:'Low',     spend:2.1, exp:'Jun 2026', dpa:'Complete',    data:'Web traffic',     owner:'VP Eng', note:'Content delivery for eCommerce. Performing well. Renewal 2026 — no immediate action.' },
+  { name:'Signify Health (clinical AI)',cat:'AI & Analytics',  risk:'High',     spend:3.8, exp:'Dec 2025', dpa:'Outstanding', data:'Patient health',  owner:'CMIO',  note:'Clinical AI validation partner. Currently suspended. Independent clinical validation adviser for Tier 1 pathway.' },
+  { name:'Deloitte (AI Ethics)',   cat:'AI & Analytics',       risk:'Low',      spend:1.4, exp:'Aug 2025', dpa:'Complete',    data:'Governance docs', owner:'CDO',   note:'External AI governance advisory. Ethics Panel independent adviser candidate shortlisting.' },
+  { name:'Lexis Nexis (legal)',    cat:'HR & Ops',             risk:'Low',      spend:0.6, exp:'Jan 2026', dpa:'Complete',    data:'Legal research',  owner:'Legal', note:'Legal research platform. Standard contract. No personal data of MGSA customers.' },
+  { name:'NCR Atleos (ATM)',       cat:'Retail & POS',         risk:'Moderate', spend:5.4, exp:'Jun 2026', dpa:'Complete',    data:'Transaction',     owner:'VP Retail','note':'ATM management at pharmacy stores. Standard contract. No active issues.' },
+  { name:'Vodacom (WAN)',          cat:'Cloud & Infrastructure',risk:'High',    spend:12,  exp:'Dec 2025', dpa:'Complete',    data:'Network traffic', owner:'VP Infra','note':'WAN provider. 23 stores below 10Mbps threshold. ISP breach notices issued. SLA enforcement active.' },
+  { name:'MTN Business (backup WAN)',cat:'Cloud & Infrastructure',risk:'Moderate',spend:4.8,exp:'Dec 2025',dpa:'Complete',   data:'Network traffic', owner:'VP Infra','note':'Backup WAN. Contract renewal Dec 2025. Evaluate consolidation with primary WAN at renewal.' },
+  { name:'Teraco (co-location)',   cat:'Cloud & Infrastructure',risk:'Low',     spend:3.2, exp:'Mar 2027', dpa:'Complete',    data:'Network infra',   owner:'VP Infra', note:'Data centre co-location. Stable. Long-term contract. No active issues.' },
+  { name:'KPMG (internal audit)',  cat:'HR & Ops',             risk:'Low',      spend:4.4, exp:'Jun 2026', dpa:'Complete',    data:'Business data',   owner:'GRC',   note:'External audit partner. No personal data access. Standard professional services contract.' },
+  { name:'WMS vendor (DC-1/2)',    cat:'ERP & Finance',        risk:'Moderate', spend:3.6, exp:'Sep 2026', dpa:'Complete',    data:'Logistics',       owner:'VP Ops', note:'WMS vendor for DC-1 and DC-2. DC-3 incident not attributable to vendor. Stable for DC-1/2.' },
+  { name:'Zebra Technologies',     cat:'Retail & POS',         risk:'Low',      spend:2.8, exp:'Aug 2026', dpa:'Complete',    data:'Operational',     owner:'VP Retail','note':'Retail scanning and handheld devices. Standard hardware contract. No personal data.' },
+];
+
+/* ─── OVERVIEW CHARTS ─────────────────────────────────────────────────── */
+window.addEventListener('DOMContentLoaded', function() {
+new Chart(document.getElementById('riskDistChart'), {
+  type: 'doughnut',
+  data: {
+    labels: ['Critical (4)','High (8)','Moderate (12)','Low (10)'],
+    datasets: [{ data: [4,8,12,10], backgroundColor: ['#E24B4A','#EF9F27','#FFF3CD','#97C459'], borderWidth: 1, borderColor: '#fff' }]
+  },
+  options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+});
+new Chart(document.getElementById('spendChart'), {
+  type: 'bar',
+  data: {
+    labels: ['Cloud & Infra','ERP & Finance','Retail & POS','AI & Analytics','HR & Ops','Security','eCommerce'],
+    datasets: [{ data: [121,92,54,14,14,14,19], backgroundColor: '#1B3A5C', borderWidth: 0 }]
+  },
+  options: { responsive: true, maintainAspectRatio: false, indexAxis: 'y', plugins: { legend: { display: false } }, scales: { x: { grid: { color: 'rgba(0,0,0,0.05)' }, ticks: { color: '#595959', font: { size: 11 }, callback: function(v){ return 'R'+v+'M'; } } }, y: { grid: { display: false }, ticks: { color: '#595959', font: { size: 10 } } } } }
+});
+new Chart(document.getElementById('domRiskChart'), {
+  type: 'bar',
+  data: {
+    labels: ['Cloud & Infra','ERP & Finance','Retail & POS','AI & Analytics','HR & Ops','Security','eCommerce'],
+    datasets: [
+      { label: 'Critical', data: [1,1,1,1,0,0,0], backgroundColor: '#E24B4A', borderWidth: 0 },
+      { label: 'High',     data: [2,0,0,2,0,1,0], backgroundColor: '#EF9F27', borderWidth: 0 },
+      { label: 'Moderate', data: [2,3,2,2,2,0,0], backgroundColor: '#FFF3CD', borderWidth: 0 },
+      { label: 'Low',      data: [3,1,2,1,4,1,2], backgroundColor: '#97C459', borderWidth: 0 }
+    ]
+  },
+  options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { stacked: true, grid: { display: false }, ticks: { color: '#595959', font: { size: 10 }, maxRotation: 30 } }, y: { stacked: true, grid: { color: 'rgba(0,0,0,0.05)' }, ticks: { color: '#595959', font: { size: 11 }, stepSize: 2 } } } }
+});
+new Chart(document.getElementById('dpaChart'), {
+  type: 'bar',
+  data: {
+    labels: ['Cloud & Infra','ERP & Finance','Retail & POS','AI & Analytics','HR & Ops','Security','eCommerce'],
+    datasets: [
+      { label: 'Complete',      data: [5,4,3,4,6,2,1], backgroundColor: '#97C459', borderWidth: 0 },
+      { label: 'In progress',   data: [2,1,1,1,0,0,1], backgroundColor: '#FFF3CD', borderWidth: 0 },
+      { label: 'Outstanding',   data: [1,0,1,2,0,0,0], backgroundColor: '#E24B4A', borderWidth: 0 }
+    ]
+  },
+  options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { stacked: true, grid: { display: false }, ticks: { color: '#595959', font: { size: 10 }, maxRotation: 30 } }, y: { stacked: true, grid: { color: 'rgba(0,0,0,0.05)' }, ticks: { color: '#595959', font: { size: 11 }, stepSize: 2 } } } }
+});
+
+/* ─── VENDOR REGISTER ─────────────────────────────────────────────────── */
+var riskBc = { Critical: 'bc', High: 'bh', Moderate: 'bm', Low: 'bg' };
+var dpaBc  = { Complete: 'bg', 'In progress': 'bm', Outstanding: 'bc' };
+
+function filterVendors() {
+  var q   = (document.getElementById('vsrch').value || '').toLowerCase();
+  var fc  = document.getElementById('vfCat').value;
+  var fr  = document.getElementById('vfRisk').value;
+  var fd  = document.getElementById('vfDpa').value;
+  var out = VENDORS.filter(function(v) {
+    var catMatch = !fc || v.cat === fc || v.cat.replace('&','&amp;') === fc;
+    return (!q || v.name.toLowerCase().includes(q) || v.cat.toLowerCase().includes(q)) &&
+           catMatch && (!fr || v.risk === fr) && (!fd || v.dpa === fd);
+  });
+  document.getElementById('vendorBody').innerHTML = out.map(function(v) {
+    return '<tr>' +
+      '<td style="font-weight:700">' + v.name + '</td>' +
+      '<td style="font-size:12px;color:var(--text2)">' + v.cat + '</td>' +
+      '<td><span class="badge ' + (riskBc[v.risk]||'bp') + '">' + v.risk + '</span></td>' +
+      '<td style="text-align:right;font-weight:700">' + (v.spend > 0 ? 'R' + v.spend + 'M' : '—') + '</td>' +
+      '<td style="font-size:12px;white-space:nowrap">' + v.exp + '</td>' +
+      '<td><span class="badge ' + (dpaBc[v.dpa]||'bp') + '">' + v.dpa + '</span></td>' +
+      '<td style="font-size:12px">' + v.data + '</td>' +
+      '<td style="font-size:12px">' + v.owner + '</td>' +
+      '<td style="font-size:12px;color:var(--text2)">' + v.note + '</td>' +
+    '</tr>';
+  }).join('');
+  document.getElementById('vendorCount').textContent = out.length + ' of ' + VENDORS.length + ' vendors shown';
+}
+filterVendors();
+
+/* ─── CRITICAL VENDOR CARDS ───────────────────────────────────────────── */
+var CRIT = [
+  {
+    name: 'Accenture SA', sub: 'ERP System Integrator', col: '#A61C00', status: 'Dispute — Fixed-price required',
+    why: 'R28M uplift with R4M disputed. No fixed-price cap on Phase 3 means unlimited additional change request exposure before go-live. Programme consuming R14M per month. CTO personal oversight.',
+    spend: 'R42M FY2025', contract: 'Dec 2025', dpa: 'In progress', dataAccess: 'Full ERP and financial data',
+    actions: ['Fixed-price conversion agreed by 31 July 2025 — CPO leads', 'CTO engages at principal level if negotiation stalls at programme level', 'Alternative SI RFP prepared as contingency before 31 July']
+  },
+  {
+    name: 'NCR Voyix', sub: 'POS Hardware Supplier', col: '#A61C00', status: 'Dispute — Delay penalties invoked',
+    why: '14-week delivery delay after purchase orders placed. 110 stores on EOS firmware and unpatched. Formal dispute invoked 28 May 2025. R3.8M penalty claim. Programme at 29% vs 60% target.',
+    spend: 'R38M FY2025', contract: 'Mar 2026', dpa: 'Complete', dataAccess: 'Transaction data',
+    actions: ['NCR Voyix formal response required by 30 June', 'Legal confirms resolution strategy with CPO and CTO by 10 July', 'Ingenico dual-vendor strategy operational from Q3 — supply commitment 30 June']
+  },
+  {
+    name: 'HR Screening Vendor', sub: 'AI Candidate Screening Model', col: '#E24B4A', status: 'CPA claim in preparation',
+    why: 'Confirmed gender bias affecting 847 assessments over 11 months. 214 incorrect rejections. Vendor bias testing used US/European dataset not fit for South African EEA compliance — not disclosed at procurement. Model suspended 2 May 2025.',
+    spend: 'R2.4M FY2025', contract: 'Jun 2025 — expiring', dpa: 'Outstanding', dataAccess: 'Employee and candidate personal data',
+    actions: ['Legal documents CPA fitness-for-purpose claim by 6 June before limitation period expires', 'Full 847 candidate re-evaluation by 30 May', 'Replacement model options to Ethics Panel August 2025 — retrain on SA dataset or new vendor']
+  },
+  {
+    name: 'Microsoft Azure', sub: 'Primary Cloud Hyperscaler', col: '#C55A11', status: 'No SLA penalty — single point of failure',
+    why: 'Single hyperscaler hosting all cloud workloads with no secondary failover and no penalty clause in the MSA (audit A-09). Azure Africa South 94-minute degradation in Q2 FY2025 caused eCommerce and loyalty disruption with zero commercial remedy available to MGSA.',
+    spend: 'R95M FY2025', contract: 'Dec 2026', dpa: 'In progress', dataAccess: 'All cloud-hosted data including customer, patient, and financial',
+    actions: ['Azure MSA SLA penalty clause negotiated by 31 August — Legal and CPO lead', 'Multi-cloud R12M investment approved July Board — AWS secondary architecture scoped', 'Cross-border data transfer assessment for POPIA s72 compliance by September 2025']
+  }
+];
+var critHtml = '';
+CRIT.forEach(function(c) {
+  critHtml += '<div class="vendor-card" style="border-left-color:' + c.col + '">' +
+    '<div class="vc-hdr">' +
+      '<div>' +
+        '<div class="vc-name" style="color:' + c.col + '">' + c.name + ' — ' + c.sub + '</div>' +
+        '<div style="font-size:12px;color:var(--text2);margin-top:3px">' + c.status + ' &nbsp;|&nbsp; Spend: ' + c.spend + ' &nbsp;|&nbsp; Contract: ' + c.contract + '</div>' +
+      '</div>' +
+      '<span class="badge bc">Critical</span>' +
+    '</div>' +
+    '<div style="font-size:12px;color:var(--text2);margin-bottom:10px">' + c.why + '</div>' +
+    '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px">' +
+      '<div style="background:var(--bg);border-radius:4px;padding:8px"><div style="font-size:10px;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:.06em">Data access</div><div style="font-size:12px;margin-top:3px">' + c.dataAccess + '</div></div>' +
+      '<div style="background:var(--bg);border-radius:4px;padding:8px"><div style="font-size:10px;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:.06em">DPA status</div><div style="font-size:12px;margin-top:3px"><span class="badge ' + (dpaBc[c.dpa]||'bp') + '">' + c.dpa + '</span></div></div>' +
+    '</div>' +
+    '<div style="font-size:12px;font-weight:700;color:var(--navy);margin-bottom:6px">Required actions:</div>' +
+    '<div style="display:flex;flex-direction:column;gap:4px">' +
+      c.actions.map(function(a){ return '<div style="font-size:12px;display:flex;gap:8px;align-items:flex-start"><div style="min-width:6px;height:6px;border-radius:50%;background:' + c.col + ';flex-shrink:0;margin-top:5px"></div><span>' + a + '</span></div>'; }).join('') +
+    '</div>' +
+  '</div>';
+});
+document.getElementById('critCards').innerHTML = critHtml;
+
+/* ─── HEATMAP ─────────────────────────────────────────────────────────── */
+var HM_COLS = ['ERP &amp; Finance','AI &amp; Analytics','Retail &amp; POS','Cloud &amp; Infra','HR &amp; Ops','Security','eCommerce'];
+var HM_ROWS = [
+  { label: 'Operational dependency', cells: [
+    { cls:'hc-5', txt:'Accenture SA', tip:'Accenture SA — ERP SI; 42 dependent applications; R14M/month; programme at risk' },
+    { cls:'hc-3', txt:'Multiple AI vendors', tip:'AI platform; 14 models; some ungoverned; moratorium constraining deploys' },
+    { cls:'hc-5', txt:'NCR Voyix', tip:'NCR Voyix — 650 stores; 110 EOS; delivery dispute; programme at 29%' },
+    { cls:'hc-5', txt:'Microsoft Azure', tip:'Microsoft Azure — single hyperscaler; all cloud workloads; no secondary failover' },
+    { cls:'hc-2', txt:'SAP SuccessFactors', tip:'SuccessFactors — HR/payroll; payroll integration at risk via ERP instability' },
+    { cls:'hc-2', txt:'CrowdStrike', tip:'CrowdStrike EDR — 41% deployment; R18M investment gated; 110 stores unprotected' },
+    { cls:'hc-2', txt:'Salesforce', tip:'Salesforce — eCommerce platform; 84% complete; go-live Sep 2025; above case' }
+  ]},
+  { label: 'Data / POPIA exposure', cells: [
+    { cls:'hc-4', txt:'SAP / MEDITECH', tip:'Patient health and financial data; POPIA special categories; cross-border unassessed' },
+    { cls:'hc-5', txt:'HR screening vendor', tip:'HR vendor — employee and candidate personal data; DPA outstanding; POPIA breach' },
+    { cls:'hc-3', txt:'NCR Voyix', tip:'Transaction data; POPIA compliant; DPA complete; no outstanding issues' },
+    { cls:'hc-4', txt:'Microsoft Azure', tip:'All MGSA cloud data; DPA in progress; POPIA s72 cross-border unassessed' },
+    { cls:'hc-3', txt:'SAP SuccessFactors', tip:'HR and payroll data; POPIA rights process not yet published for employees' },
+    { cls:'hc-2', txt:'CrowdStrike', tip:'Endpoint telemetry data; DPA complete; no POPIA personal data concerns' },
+    { cls:'hc-2', txt:'Salesforce', tip:'Customer loyalty data; DPA complete; consent-based processing' }
+  ]},
+  { label: 'Contractual risk', cells: [
+    { cls:'hc-5', txt:'Accenture SA', tip:'No fixed-price cap; R4M disputed; change requests possible; R14M/month burn' },
+    { cls:'hc-4', txt:'PriceSparrow AI', tip:'Pricing AI vendor — DPA outstanding; no EEA bias test disclosed; Oct 2025 expiry' },
+    { cls:'hc-5', txt:'NCR Voyix', tip:'Delivery delay; formal dispute; R3.8M claim; partial termination notice served' },
+    { cls:'hc-4', txt:'Microsoft Azure', tip:'No SLA penalty clause (audit A-09); no commercial remedy for outage; negotiating' },
+    { cls:'hc-2', txt:'Standard terms', tip:'HR vendors on standard terms; SuccessFactors contract stable' },
+    { cls:'hc-2', txt:'Standard terms', tip:'Security vendors on standard SLA terms; Darktrace renewal Aug 2025' },
+    { cls:'hc-2', txt:'Salesforce', tip:'Salesforce contract stable; renewal Sep 2025 — auto-renew to be reviewed' }
+  ]},
+  { label: 'AI / bias risk', cells: [
+    { cls:'hc-2', txt:'SAP AI (low)', tip:'SAP embedded AI in ERP — limited; within migration scope; no governance concern' },
+    { cls:'hc-5', txt:'HR screening vendor', tip:'Confirmed gender bias; US/EU dataset; not SA EEA calibrated; model suspended; CPA claim' },
+    { cls:'hc-2', txt:'NCR Voyix (N/A)', tip:'POS hardware vendor — no AI component; not applicable' },
+    { cls:'hc-3', txt:'Microsoft Azure AI', tip:'Azure OpenAI and AI services — staff access; no MGSA acceptable use policy published' },
+    { cls:'hc-3', txt:'SAP SuccessFactors AI', tip:'SuccessFactors AI functions suspended following HR incident; review required before re-enabling' },
+    { cls:'hc-3', txt:'Darktrace AI', tip:'Darktrace AI threat detection — governed; DPA complete; limited personal data' },
+    { cls:'hc-2', txt:'Salesforce AI', tip:'Salesforce Einstein AI — within eCommerce; Tier 2 governance review Q3 2025' }
+  ]},
+  { label: 'Concentration risk', cells: [
+    { cls:'hc-4', txt:'SAP monopoly', tip:'SAP the only viable ERP at MGSA scale; single-vendor dependency for core finance' },
+    { cls:'hc-3', txt:'Multiple vendors', tip:'AI vendors diversified across models; no single AI provider dominates portfolio' },
+    { cls:'hc-4', txt:'NCR Voyix', tip:'Was sole POS supplier; now dual-vendor with Ingenico; risk reducing Q3' },
+    { cls:'hc-5', txt:'Microsoft Azure', tip:'100% cloud workloads on Azure; no failover; multi-cloud remediation gated July Board' },
+    { cls:'hc-2', txt:'Diversified', tip:'HR and ops vendors diversified; ServiceNow, Workday, SuccessFactors not concentrated' },
+    { cls:'hc-3', txt:'CrowdStrike focus', tip:'CrowdStrike primary EDR; no MDR yet; Palo Alto provides network; Darktrace detection' },
+    { cls:'hc-2', txt:'Salesforce only', tip:'Salesforce is the only eCommerce vendor; well-managed concentration; renewal Sep 2025' }
+  ]}
+];
+
+var hmHtml = '<table style="border-collapse:collapse;min-width:700px;width:100%;font-size:11px"><thead><tr>';
+hmHtml += '<th style="background:var(--navy);color:#fff;padding:8px 10px;text-align:left;font-size:10px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;min-width:130px">Risk dimension</th>';
+for (var di = 0; di < HM_COLS.length; di++) {
+  hmHtml += '<th style="background:var(--navy);color:#fff;padding:8px 6px;text-align:center;font-size:10px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;border:.5px solid rgba(255,255,255,.15)">' + HM_COLS[di] + '</th>';
+}
+hmHtml += '</tr></thead><tbody>';
+for (var ri = 0; ri < HM_ROWS.length; ri++) {
+  var row = HM_ROWS[ri];
+  hmHtml += '<tr><td style="background:var(--bg);font-weight:700;font-size:11px;padding:8px 10px;border:.5px solid var(--border);white-space:nowrap;color:var(--text2)">' + row.label + '</td>';
+  for (var ci = 0; ci < row.cells.length; ci++) {
+    var cell = row.cells[ci];
+    hmHtml += '<td class="hm-c ' + cell.cls + '" onmouseenter="showTip(event,\'' + cell.tip.replace(/'/g,"&#39;") + '\')" onmouseleave="hideTip()">' + cell.txt + '</td>';
+  }
+  hmHtml += '</tr>';
+}
+hmHtml += '</tbody></table>';
+document.getElementById('hmContainer').innerHTML = hmHtml;
+
+/* ─── CONTRACT TABLE ─────────────────────────────────────────────────── */
+var CONTRACTS = [
+  { name:'NCR Voyix',          cat:'Retail & POS',         exp:'Mar 2026', val:'R38M',  auto:'No',  exit:'Yes', sla:'No',  owner:'CPO',   note:'Dispute active. Partial termination notice served. Dual-vendor strategy reduces dependency.' },
+  { name:'Accenture SA (ERP)', cat:'ERP & Finance',        exp:'Dec 2025', val:'R42M',  auto:'No',  exit:'No',  sla:'Yes', owner:'CTO',   note:'Fixed-price conversion required 31 July. Tranche 1 conditional. Phase 3 scope reduction in progress.' },
+  { name:'Salesforce',         cat:'eCommerce',            exp:'Sep 2025', val:'R18M',  auto:'Yes', exit:'Yes', sla:'Yes', owner:'CDO',   note:'Auto-renew — review before trigger date August 2025. eCommerce go-live Sep. New terms to include SLA uplifts.' },
+  { name:'Darktrace',          cat:'Security',             exp:'Aug 2025', val:'R4.2M', auto:'Yes', exit:'Yes', sla:'Yes', owner:'CISO',  note:'Renewing with scope expansion to POS network. Auto-renew review July 2025. Pricing to be renegotiated.' },
+  { name:'Microsoft Azure',    cat:'Cloud & Infrastructure',exp:'Dec 2026', val:'R95M', auto:'No',  exit:'No',  sla:'No',  owner:'VP Infra','note':'No penalty clause (audit A-09). MSA renegotiation in progress. POPIA cross-border review outstanding.' },
+  { name:'HR Screening Vendor',cat:'AI & Analytics',       exp:'Jun 2025', val:'R2.4M', auto:'No',  exit:'Yes', sla:'No',  owner:'CHRO',  note:'Expiring — do not renew. CPA claim in preparation. Model suspended. Replacement via Ethics Panel August.' },
+  { name:'PriceSparrow AI',    cat:'AI & Analytics',       exp:'Oct 2025', val:'R2.2M', auto:'No',  exit:'Yes', sla:'No',  owner:'CDO',   note:'DPA outstanding. No bias test disclosure. POPIA review required before renewal. Governance pathway Q3.' },
+  { name:'CrowdStrike',        cat:'Security',             exp:'Oct 2025', val:'R6.8M', auto:'No',  exit:'Yes', sla:'Yes', owner:'CISO',  note:'Renewal with full estate deployment scope. R18M July Board approves deployment sprint. New terms from Oct.' },
+  { name:'Vodacom (WAN)',       cat:'Cloud & Infrastructure',exp:'Dec 2025', val:'R12M', auto:'No',  exit:'Yes', sla:'Yes', owner:'VP Infra','note':'SLA breach notifications for 23 stores. Review at renewal — consider consolidation or re-tender.' },
+  { name:'SAP SuccessFactors', cat:'HR & Ops',             exp:'Jun 2026', val:'R6.2M', auto:'No',  exit:'Yes', sla:'Yes', owner:'CHRO',  note:'Stable. Payroll integration at risk due to ERP dependency. POPIA rights process to be added at renewal.' },
+  { name:'Signify Health',     cat:'AI & Analytics',       exp:'Dec 2025', val:'R3.8M', auto:'No',  exit:'Yes', sla:'No',  owner:'CMIO',  note:'Clinical AI partner. Suspended pending governance pathway. Renewal contingent on reactivation assessment Q4.' },
+  { name:'Palo Alto Networks', cat:'Security',             exp:'Jan 2026', val:'R3.4M', auto:'No',  exit:'Yes', sla:'Yes', owner:'CISO',  note:'Annual renewal. Standard firewall contract. Evaluate expanded scope to include AI model traffic monitoring.' },
+];
+var autoBc = { Yes: 'bm', No: 'bg' };
+var exitBc = { Yes: 'bg', No: 'bc' };
+var slaBc  = { Yes: 'bg', No: 'bc' };
+var expCol = function(e) {
+  var d = new Date(e);
+  var n = new Date('2025-05-23');
+  var diff = (d - n) / (1000*60*60*24);
+  return diff < 90 ? 'color:var(--rt);font-weight:700' : diff < 180 ? 'color:var(--at);font-weight:700' : '';
+};
+document.getElementById('contractBody').innerHTML = CONTRACTS.map(function(c) {
+  return '<tr>' +
+    '<td style="font-weight:700">' + c.name + '</td>' +
+    '<td style="font-size:12px;color:var(--text2)">' + c.cat + '</td>' +
+    '<td style="font-size:12px;white-space:nowrap;' + expCol(c.exp) + '">' + c.exp + '</td>' +
+    '<td style="text-align:right;font-weight:700">' + c.val + '</td>' +
+    '<td style="text-align:center"><span class="badge ' + (autoBc[c.auto]||'bp') + '">' + c.auto + '</span></td>' +
+    '<td style="text-align:center"><span class="badge ' + (exitBc[c.exit]||'bp') + '">' + c.exit + '</span></td>' +
+    '<td style="text-align:center"><span class="badge ' + (slaBc[c.sla]||'bp') + '">' + c.sla + '</span></td>' +
+    '<td style="font-size:12px">' + c.owner + '</td>' +
+    '<td style="font-size:12px;color:var(--text2)">' + c.note + '</td>' +
+  '</tr>';
+}).join('');
+
+new Chart(document.getElementById('expiryChart'), {
+  type: 'bar',
+  data: {
+    labels: ['May','Jun','Jul','Aug','Sep','Oct','Nov','Dec','Jan','Feb','Mar','Apr'],
+    datasets: [{ data: [0,2,0,2,1,2,0,4,1,0,1,0], backgroundColor: function(ctx) { return ctx.raw >= 3 ? '#E24B4A' : ctx.raw >= 2 ? '#EF9F27' : ctx.raw >= 1 ? '#FFF3CD' : '#F2F2F2'; }, borderWidth: 0 }]
+  },
+  options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { grid: { display: false }, ticks: { color: '#595959', font: { size: 11 } } }, y: { grid: { color: 'rgba(0,0,0,0.05)' }, ticks: { color: '#595959', font: { size: 11 }, stepSize: 1 } } } }
+});
+
+/* ─── REMEDIATION ─────────────────────────────────────────────────────── */
+var REMS = [
+  { ref:'TPR-01', vendor:'NCR Voyix',           action:'Confirm resolution strategy (commitment / settlement / arbitration)',  pri:'Critical', due:'10 Jul 2025', owner:'Legal/CPO', status:'In progress', note:'Following formal response from NCR Voyix by 30 June' },
+  { ref:'TPR-02', vendor:'Accenture SA',         action:'Fixed-price conversion signed for defined Phase 3 scope',              pri:'Critical', due:'31 Jul 2025', owner:'CPO/CTO',  status:'In progress', note:'Tranche 1 of R24M uplift conditional on this signature' },
+  { ref:'TPR-03', vendor:'HR Screening Vendor',  action:'CPA fitness-for-purpose claim formally documented',                   pri:'Critical', due:'6 Jun 2025',  owner:'Legal',     status:'In progress', note:'Before dispute limitation period expires; claim value up to R2M' },
+  { ref:'TPR-04', vendor:'Microsoft Azure',      action:'MSA SLA penalty clause negotiated into renewal',                      pri:'High',     due:'31 Aug 2025', owner:'Legal/CPO', status:'In progress', note:'Audit A-09. Credit mechanism for Africa South outages. Microsoft to resist.' },
+  { ref:'TPR-05', vendor:'HR Screening Vendor',  action:'Expand candidate re-evaluation to full 847 assessments',              pri:'Critical', due:'30 May 2025', owner:'CHRO',      status:'In progress', note:'Not only 214 flagged — all 847 must be reviewed with expanded methodology' },
+  { ref:'TPR-06', vendor:'Ingenico',             action:'Supply commitment signed — dual-vendor POS strategy secured',          pri:'Critical', due:'30 Jun 2025', owner:'CPO',       status:'In progress', note:'If Ingenico cannot commit, CPO escalates to CTO 1 July; Verifone accelerated' },
+  { ref:'TPR-07', vendor:'Microsoft Azure',      action:'POPIA s72 cross-border data transfer assessment',                     pri:'High',     due:'30 Sep 2025', owner:'CDO/Legal', status:'Scheduled',   note:'Offshore inference APIs; cloud regions outside SA; vendor terms review' },
+  { ref:'TPR-08', vendor:'HR Screening Vendor',  action:'Vendor contract not renewed — replacement procurement',                pri:'Critical', due:'Jun 2025',    owner:'CHRO/CDO',  status:'In progress', note:'Contract expiring June. Options paper to Ethics Panel August. New vendor SA dataset.' },
+  { ref:'TPR-09', vendor:'PriceSparrow AI',      action:'DPA review completed before renewal in October',                      pri:'High',     due:'30 Sep 2025', owner:'CDO/Legal', status:'Scheduled',   note:'DPA outstanding; bias test disclosure required; POPIA compliance check before renewal' },
+  { ref:'TPR-10', vendor:'Salesforce',           action:'Auto-renew reviewed before trigger date — new terms negotiated',       pri:'Moderate', due:'31 Aug 2025', owner:'CDO',       status:'Scheduled',   note:'Auto-renew September. Review loyalty data terms. SLA uplift negotiation.' },
+  { ref:'TPR-11', vendor:'Darktrace',            action:'Renewal with expanded POS network scope',                              pri:'Moderate', due:'31 Jul 2025', owner:'CISO',      status:'Scheduled',   note:'Scope expansion to 110 EOS POS store network segments from August 2025' },
+  { ref:'TPR-12', vendor:'CrowdStrike',          action:'Contract renewal with full estate deployment scope (R18M investment)',  pri:'High',     due:'30 Sep 2025', owner:'CISO',      status:'Conditional', note:'Conditional on R18M cyber investment approved July Board. New terms from October.' },
+  { ref:'TPR-13', vendor:'All AI vendors',       action:'Vendor AI procurement standard applied to all renewals from Q3 2025',  pri:'High',     due:'1 Sep 2025',  owner:'CDO/CPO',   status:'Scheduled',   note:'Standard published Q3 2025; bias disclosure, DPA, CDO notification required' },
+  { ref:'TPR-14', vendor:'Vodacom',              action:'ISP SLA breach notices issued; 23 stores formally documented',         pri:'Moderate', due:'22 Jun 2025', owner:'VP Infra',  status:'In progress', note:'23 stores below 10Mbps threshold. Formal breach on record before renewal Dec 2025.' },
+  { ref:'TPR-15', vendor:'9 outstanding DPAs',  action:'DPA reviews completed for all 9 outstanding vendors',                  pri:'High',     due:'30 Sep 2025', owner:'CDO/Legal', status:'Scheduled',   note:'POPIA processor agreements required before any personal data processing continues' },
+  { ref:'TPR-16', vendor:'Signify Health',       action:'Contract renewal contingent on clinical AI reactivation decision',     pri:'Moderate', due:'Dec 2025',    owner:'CMIO/CDO',  status:'Conditional', note:'Clinical AI reactivation assessment Q4 2025. If not reactivated, do not renew.' },
+  { ref:'TPR-17', vendor:'Microsoft Azure',      action:'Multi-cloud AWS secondary provisioning begins',                        pri:'High',     due:'Q4 2025',     owner:'VP Infra',  status:'Conditional', note:'Conditional on R12M multi-cloud investment approved July Board. Architecture Aug.' },
+  { ref:'TPR-18', vendor:'SAP SuccessFactors',   action:'POPIA employee data subject rights process published',                 pri:'Moderate', due:'31 Aug 2025', owner:'IO/CHRO',   status:'Scheduled',   note:'Information Officer to publish process once appointed. Employees cannot exercise rights currently.' },
+];
+var remPriBc = { Critical: 'bc', High: 'bh', Moderate: 'bm' };
+var remStatBc = { 'In progress': 'bm', Scheduled: 'bp', Conditional: 'bpu', Overdue: 'bc' };
+document.getElementById('remBody').innerHTML = REMS.map(function(r) {
+  return '<tr>' +
+    '<td style="font-weight:700">' + r.ref + '</td>' +
+    '<td style="font-weight:700">' + r.vendor + '</td>' +
+    '<td>' + r.action + '</td>' +
+    '<td><span class="badge ' + (remPriBc[r.pri]||'bp') + '">' + r.pri + '</span></td>' +
+    '<td style="font-size:12px;white-space:nowrap">' + r.due + '</td>' +
+    '<td style="font-size:12px">' + r.owner + '</td>' +
+    '<td><span class="badge ' + (remStatBc[r.status]||'bp') + '">' + r.status + '</span></td>' +
+    '<td style="font-size:12px;color:var(--text2)">' + r.note + '</td>' +
+  '</tr>';
+}).join('');
+}); // end DOMContentLoaded
+</script>
+</body>
+</html>
